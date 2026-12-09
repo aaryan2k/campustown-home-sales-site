@@ -27,6 +27,127 @@
 
     <div id="report" hidden>
 
+      <section class="explore" id="explore" aria-labelledby="explore-title">
+        <h2 id="explore-title">Explore the sales</h2>
+        <p class="note">These filters change the key numbers, the city table and the comparison below. They do not change the answers to Q1 to Q10. Valid prices only. Settings are kept in the page address, so a copied link opens the same view.</p>
+
+        <div class="filter-grid">
+          <label class="field">
+            <span>Campus area</span>
+            <select id="f-campus"></select>
+          </label>
+          <label class="field">
+            <span>City</span>
+            <select id="f-city"></select>
+          </label>
+          <label class="field">
+            <span>Sale year</span>
+            <select id="f-year"></select>
+          </label>
+          <label class="field">
+            <span>Bedrooms</span>
+            <select id="f-beds">
+              <option value="any">Any</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5 or more</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Minimum price</span>
+            <input type="number" id="f-pmin" min="10000" max="5000000" step="1000" value="10000" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Maximum price</span>
+            <input type="number" id="f-pmax" min="10000" max="5000000" step="1000" value="5000000" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Garage</span>
+            <select id="f-garage" class="feature"></select>
+          </label>
+          <label class="field">
+            <span>Basement</span>
+            <select id="f-basement" class="feature"></select>
+          </label>
+          <label class="field">
+            <span>Fireplace</span>
+            <select id="f-fireplace" class="feature"></select>
+          </label>
+        </div>
+
+        <div class="range-filters">
+          <fieldset class="range">
+            <legend>Living area (sq ft)</legend>
+            <div class="range-row">
+              <label class="field small">
+                <span>Minimum</span>
+                <input type="number" id="n-area-min" inputmode="numeric">
+              </label>
+              <label class="field small">
+                <span>Maximum</span>
+                <input type="number" id="n-area-max" inputmode="numeric">
+              </label>
+            </div>
+            <div class="sliders">
+              <label class="slider-label"><span class="visually-hidden">Minimum living area</span><input type="range" id="f-area-min"></label>
+              <label class="slider-label"><span class="visually-hidden">Maximum living area</span><input type="range" id="f-area-max"></label>
+            </div>
+            <p class="note">Narrowing this range leaves out sales with a blank or zero living area.</p>
+          </fieldset>
+
+          <fieldset class="range">
+            <legend>Distance from campus (miles)</legend>
+            <div class="range-row">
+              <label class="field small">
+                <span>Minimum</span>
+                <input type="number" id="n-miles-min" step="0.1" inputmode="decimal">
+              </label>
+              <label class="field small">
+                <span>Maximum</span>
+                <input type="number" id="n-miles-max" step="0.1" inputmode="decimal">
+              </label>
+            </div>
+            <div class="sliders">
+              <label class="slider-label"><span class="visually-hidden">Minimum distance</span><input type="range" id="f-miles-min" step="0.1"></label>
+              <label class="slider-label"><span class="visually-hidden">Maximum distance</span><input type="range" id="f-miles-max" step="0.1"></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="filter-actions">
+          <button type="button" id="f-reset" class="button">Reset filters</button>
+        </div>
+
+        <div class="key-numbers" aria-live="polite">
+          <div class="key"><span class="key-label">Sales</span><span class="key-value" id="k-sales">–</span></div>
+          <div class="key"><span class="key-label">Median sale price</span><span class="key-value" id="k-price">–</span></div>
+          <div class="key"><span class="key-label">Median days on market</span><span class="key-value" id="k-days">–</span></div>
+          <div class="key"><span class="key-label">Median miles to campus</span><span class="key-value" id="k-miles">–</span></div>
+        </div>
+        <p id="explore-message" class="note" aria-live="polite"></p>
+
+        <div id="explore-table" class="table-wrap"></div>
+
+        <div class="compare" aria-labelledby="compare-title">
+          <h3 id="compare-title">Compare two places</h3>
+          <p class="note">Uses the filters above, except campus area and city, which are replaced by your two choices here.</p>
+          <div class="controls">
+            <label class="field">
+              <span>First</span>
+              <select id="cmp-a"></select>
+            </label>
+            <label class="field">
+              <span>Second</span>
+              <select id="cmp-b"></select>
+            </label>
+          </div>
+          <div id="compare-table" class="table-wrap"></div>
+        </div>
+      </section>
+
+
       <section class="question" id="q1" aria-labelledby="q1-title">
         <h2 id="q1-title"><span class="q-num">Q1</span> Which city has the highest median sale price?</h2>
         <p class="answer" id="q1-answer"></p>
@@ -174,6 +295,7 @@
 
   <script src="analysis.js"></script>
   <script src="charts.js"></script>
+  <script src="explore.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

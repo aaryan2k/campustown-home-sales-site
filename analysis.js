@@ -91,7 +91,11 @@
       contractDate: col("contract_date"),
       tax: col("tax_annual_amount"),
       beds: col("beds"),
-      miles: col("miles_to_campus")
+      miles: col("miles_to_campus"),
+      living: col("living_area_sqft"),
+      garage: col("has_garage"),
+      basement: col("has_basement"),
+      fireplace: col("has_fireplace")
     };
 
     var rows = [];
@@ -115,6 +119,10 @@
         tax: tax,
         beds: parseWhole(f[idx.beds]),
         miles: parseNumber(f[idx.miles]),
+        living: parseWhole(f[idx.living]),
+        garage: parseWhole(f[idx.garage]),
+        basement: parseWhole(f[idx.basement]),
+        fireplace: parseWhole(f[idx.fireplace]),
         valid: price !== null && price >= PRICE_MIN && price <= PRICE_MAX
       });
     }
@@ -381,6 +389,82 @@
     };
   }
 
+  /*
+   * Explore filters. f has these fields; null means "no filter":
+   *   campus, city (strings), year (number), bedsMin and bedsMax (whole numbers, inclusive),
+   *   minPrice and maxPrice (dollars, inclusive, clipped to the valid-price rule),
+   *   areaMin and areaMax (sq ft), milesMin and milesMax (miles), all inclusive. A narrowed area or distance
+   *   range leaves out rows whose value is blank (and, for area, 0).
+   *   garage, basement, fireplace: "yes", "no", "unknown" (blank), or null for any.
+   */
+  function passesFilters(r, f) {
+    if (!r.valid) { return false; }
+    if (f.campus && r.campus !== f.campus) { return false; }
+    if (f.city && r.city !== f.city) { return false; }
+    if (f.year !== null && f.year !== undefined && r.year !== f.year) { return false; }
+    if (f.bedsMin !== null && f.bedsMin !== undefined && (r.beds === null || r.beds < f.bedsMin)) { return false; }
+    if (f.bedsMax !== null && f.bedsMax !== undefined && (r.beds === null || r.beds > f.bedsMax)) { return false; }
+
+    var lo = Math.max(f.minPrice === null || f.minPrice === undefined ? PRICE_MIN : f.minPrice, PRICE_MIN);
+    var hi = Math.min(f.maxPrice === null || f.maxPrice === undefined ? PRICE_MAX : f.maxPrice, PRICE_MAX);
+    if (r.price < lo || r.price > hi) { return false; }
+
+    var areaNarrowed = (f.areaMin !== null && f.areaMin !== undefined) || (f.areaMax !== null && f.areaMax !== undefined);
+    if (areaNarrowed) {
+      if (r.living === null || r.living <= 0) { return false; }
+      if (f.areaMin !== null && f.areaMin !== undefined && r.living < f.areaMin) { return false; }
+      if (f.areaMax !== null && f.areaMax !== undefined && r.living > f.areaMax) { return false; }
+    }
+
+    var milesNarrowed = (f.milesMin !== null && f.milesMin !== undefined) || (f.milesMax !== null && f.milesMax !== undefined);
+    if (milesNarrowed) {
+      if (r.miles === null) { return false; }
+      if (f.milesMin !== null && f.milesMin !== undefined && r.miles < f.milesMin) { return false; }
+      if (f.milesMax !== null && f.milesMax !== undefined && r.miles > f.milesMax) { return false; }
+    }
+
+    return featureMatches(r.garage, f.garage) &&
+      featureMatches(r.basement, f.basement) &&
+      featureMatches(r.fireplace, f.fireplace);
+  }
+
+  function featureMatches(value, choice) {
+    if (choice === null || choice === undefined || choice === "any") { return true; }
+    if (choice === "yes") { return value === 1; }
+    if (choice === "no") { return value === 0; }
+    if (choice === "unknown") { return value === null; }
+    return true;
+  }
+
+  function filterSales(rows, f) {
+    return rows.filter(function (r) { return passesFilters(r, f); });
+  }
+
+  // Key numbers for a set of sales. Medians are null when no sale has the value.
+  function summarize(rows) {
+    var prices = rows.map(function (r) { return r.price; });
+    var days = rows.filter(function (r) { return r.daysOnMarket !== null; }).map(function (r) { return r.daysOnMarket; });
+    var miles = rows.filter(function (r) { return r.miles !== null; }).map(function (r) { return r.miles; });
+    return {
+      n: rows.length,
+      medianPrice: prices.length ? median(prices) : null,
+      nDays: days.length,
+      medianDays: days.length ? median(days) : null,
+      nMiles: miles.length,
+      medianMiles: miles.length ? median(miles) : null
+    };
+  }
+
+  // One summary per city in `cities` (use citiesOf on the full data), including cities with no matching sales.
+  function summarizeByCity(rows, cities) {
+    var g = groupBy(rows, function (r) { return r.city; });
+    return cities.map(function (city) {
+      var s = summarize(g.groups[city] || []);
+      s.city = city;
+      return s;
+    });
+  }
+
   function load(url) {
     return fetch(url || CSV_URL)
       .then(function (response) {
@@ -408,6 +492,10 @@
     q8: q8,
     q9: q9,
     q10: q10,
-    citiesOf: citiesOf
+    citiesOf: citiesOf,
+    passesFilters: passesFilters,
+    filterSales: filterSales,
+    summarize: summarize,
+    summarizeByCity: summarizeByCity
   };
 })(window);

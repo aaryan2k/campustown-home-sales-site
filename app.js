@@ -658,6 +658,7 @@
       renderQ8(rows);
       renderQ9(rows);
       renderQ10(rows);
+      Explore.init(rows);
       status.hidden = true;
       document.getElementById("report").hidden = false;
     })
