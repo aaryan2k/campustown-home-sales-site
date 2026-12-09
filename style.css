@@ -290,6 +290,27 @@ main { padding-top: 1.5rem; padding-bottom: 2rem; }
 
 .explore-chart { margin-top: 1.25rem; }
 
+.chart-tip {
+  position: fixed;
+  z-index: 50;
+  max-width: 18rem;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 0.3rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+.chart-tip[hidden] { display: none; }
+.has-tip { cursor: pointer; outline: none; }
+.has-tip:focus-visible { stroke: var(--accent); stroke-width: 2; }
+.bar.has-tip:hover { opacity: 0.85; }
+.dot.has-tip:hover, .dot.has-tip:focus-visible { r: 7; }
+.slope.has-tip:hover { stroke-width: 3; }
+
 .compare { margin-top: 2rem; }
 .compare h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
 

@@ -23,9 +23,46 @@
     return node;
   }
 
+  // Tooltips in the site's style. One shared box follows the pointer, or sits by the element
+  // when it gets keyboard focus. Elements with a tooltip can be reached with Tab.
+  var tipBox = null;
+
+  function ensureTipBox() {
+    if (!tipBox) {
+      tipBox = document.createElement("div");
+      tipBox.className = "chart-tip";
+      tipBox.setAttribute("role", "tooltip");
+      tipBox.hidden = true;
+      document.body.appendChild(tipBox);
+    }
+    return tipBox;
+  }
+
+  function showTip(text, x, y) {
+    var box = ensureTipBox();
+    box.textContent = text;
+    box.hidden = false;
+    var left = Math.min(x + 14, window.innerWidth - box.offsetWidth - 8);
+    box.style.left = Math.max(8, left) + "px";
+    box.style.top = (y + 14) + "px";
+  }
+
+  function hideTip() {
+    if (tipBox) { tipBox.hidden = true; }
+  }
+
   function withTooltip(node, tip) {
-    var t = svgEl("title", null, node);
-    t.textContent = tip;
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("data-tip", tip);
+    node.classList.add("has-tip");
+    node.addEventListener("mousemove", function (e) { showTip(tip, e.clientX, e.clientY); });
+    node.addEventListener("mouseenter", function (e) { showTip(tip, e.clientX, e.clientY); });
+    node.addEventListener("mouseleave", hideTip);
+    node.addEventListener("focus", function () {
+      var r = node.getBoundingClientRect();
+      showTip(tip, r.right, r.top + r.height / 2);
+    });
+    node.addEventListener("blur", hideTip);
     return node;
   }
 
