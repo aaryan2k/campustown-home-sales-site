@@ -61,7 +61,11 @@ body {
   padding: 0 1rem;
 }
 
-.site-header { padding: 2.5rem 0 1.5rem; border-bottom: 1px solid var(--line); }
+.site-header { padding: 2rem 0 1.5rem; border-bottom: 1px solid var(--line); }
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.header-top .eyebrow { margin-bottom: 0.4rem; }
+.theme-toggle { flex: none; font-size: 0.875rem; }
+.theme-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .eyebrow { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .site-header h1 { margin: 0 0 0.6rem; font-size: 2rem; line-height: 1.2; }
 .lede { margin: 0; color: var(--muted); }
@@ -242,6 +246,41 @@ main { padding-top: 1.5rem; padding-bottom: 2rem; }
 .data-table th, .data-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; }
 .data-table th.num, .data-table td.num { text-align: right; }
 .data-table .is-answer td { color: var(--accent); font-weight: 600; }
+
+/* On phones, each table row becomes a labelled card, so nothing needs sideways scrolling. */
+@media (max-width: 40rem) {
+  .data-table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .data-table.stack caption { padding-bottom: 0.6rem; }
+  .data-table.stack tbody tr {
+    display: block;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .data-table.stack td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 0;
+    padding: 0.15rem 0;
+    text-align: right;
+  }
+  .data-table.stack td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    text-align: left;
+    font-size: 0.875rem;
+  }
+  .data-table.stack td:first-child { font-weight: 600; text-align: left; }
+  .data-table.stack td:first-child::before { content: none; }
+  .data-table.stack td.num { text-align: right; }
+}
+
+.template { color: var(--muted); font-style: italic; padding: 0.75rem 1rem; border: 1px dashed var(--line); border-radius: 0.3rem; }
+.insight { margin-bottom: 1.5rem; }
+.insight h3, #methods h3 { margin: 1.25rem 0 0.4rem; font-size: 1.05rem; }
+.methods-list { padding-left: 1.2rem; margin: 0.5rem 0; }
+.methods-list li { margin-bottom: 0.5rem; }
+#methods a, .question a { color: var(--accent); }
 
 .site-footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; color: var(--muted); font-size: 0.875rem; }
 .site-footer p { margin: 0; }

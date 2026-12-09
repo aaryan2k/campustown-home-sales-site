@@ -83,6 +83,12 @@
       text += " " + integer.format(unreadable) + " rows have no readable sale price.";
     }
     document.getElementById("counts").textContent = text;
+
+    var campuses = [];
+    rows.forEach(function (r) { if (campuses.indexOf(r.campus) < 0) { campuses.push(r.campus); } });
+    document.getElementById("n-sales").textContent = integer.format(rows.length);
+    document.getElementById("n-cities").textContent = integer.format(Analysis.citiesOf(rows).length);
+    document.getElementById("n-campuses").textContent = integer.format(campuses.length);
   }
 
   // ---- Q1 -----------------------------------------------------------------------------
@@ -169,7 +175,7 @@
     var wrap = document.getElementById("q2-table");
     wrap.innerHTML = "";
     var table = document.createElement("table");
-    table.className = "data-table";
+    table.className = "data-table stack";
     table.innerHTML =
       "<caption>Mean and median sale price in each city, all rows, sorted by the gap</caption>" +
       "<thead><tr><th scope=\"col\">City</th><th scope=\"col\" class=\"num\">Sales</th>" +
@@ -179,11 +185,11 @@
     q.items.forEach(function (it) {
       var tr = document.createElement("tr");
       if (topSet[it.city]) { tr.className = "is-answer"; }
-      tr.innerHTML = "<td>" + esc(it.city) + "</td>" +
-        "<td class=\"num\">" + integer.format(it.n) + "</td>" +
-        "<td class=\"num\">" + money.format(Math.round(it.mean)) + "</td>" +
-        "<td class=\"num\">" + money.format(it.median) + "</td>" +
-        "<td class=\"num\">" + pctOne(it.gap) + "</td>";
+      tr.innerHTML = "<td data-label=\"City\">" + esc(it.city) + "</td>" +
+        "<td class=\"num\" data-label=\"Sales\">" + integer.format(it.n) + "</td>" +
+        "<td class=\"num\" data-label=\"Mean\">" + money.format(Math.round(it.mean)) + "</td>" +
+        "<td class=\"num\" data-label=\"Median\">" + money.format(it.median) + "</td>" +
+        "<td class=\"num\" data-label=\"Gap\">" + pctOne(it.gap) + "</td>";
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
@@ -380,7 +386,7 @@
     var wrap = document.getElementById(wrapId);
     wrap.innerHTML = "";
     var table = document.createElement("table");
-    table.className = "data-table";
+    table.className = "data-table stack";
     var head = "<caption>" + esc(caption) + "</caption><thead><tr>" + headers.map(function (h) {
       return "<th scope=\"col\"" + (h.num ? " class=\"num\"" : "") + ">" + esc(h.label) + "</th>";
     }).join("") + "</tr></thead>";
@@ -390,7 +396,7 @@
       var tr = document.createElement("tr");
       if (row.highlight) { tr.className = "is-answer"; }
       tr.innerHTML = row.cells.map(function (c, i) {
-        return "<td" + (headers[i].num ? " class=\"num\"" : "") + ">" + esc(c) + "</td>";
+        return "<td" + (headers[i].num ? " class=\"num\"" : "") + " data-label=\"" + esc(headers[i].label) + "\">" + esc(c) + "</td>";
       }).join("");
       tbody.appendChild(tr);
     });
@@ -641,6 +647,31 @@
     ["q10-budget", "q10-beds"].forEach(function (id) { document.getElementById(id).addEventListener("input", update); });
     update();
   }
+
+  // ---- Light and dark mode --------------------------------------------------------------
+  // The page follows the system setting until the visitor picks one. The choice is kept
+  // in this browser only (localStorage), if the browser allows it.
+
+  function currentTheme() {
+    var stored = null;
+    try { stored = localStorage.getItem("theme"); } catch (e) { stored = null; }
+    if (stored === "light" || stored === "dark") { return stored; }
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    var toggle = document.getElementById("theme-toggle");
+    toggle.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    toggle.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+  }
+
+  applyTheme(currentTheme());
+  document.getElementById("theme-toggle").addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    try { localStorage.setItem("theme", next); } catch (e) { /* the choice lasts for this page only */ }
+    applyTheme(next);
+  });
 
   // ---- Start ----------------------------------------------------------------------------
 

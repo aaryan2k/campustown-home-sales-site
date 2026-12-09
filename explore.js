@@ -281,7 +281,7 @@
       return state.sort.dir === "asc" ? diff : -diff;
     });
 
-    var html = "<table class=\"data-table sortable\"><caption>Each city under the current filters</caption><thead><tr>";
+    var html = "<table class=\"data-table sortable stack\"><caption>Each city under the current filters</caption><thead><tr>";
     COLUMNS.forEach(function (c) {
       var active = state.sort.key === c.key;
       var dir = active ? state.sort.dir : "none";
@@ -293,11 +293,11 @@
     html += "</tr></thead><tbody>";
     sorted.forEach(function (r) {
       html += "<tr>" +
-        "<td>" + esc(r.city) + "</td>" +
-        "<td class=\"num\">" + integer.format(r.n) + "</td>" +
-        "<td class=\"num\">" + fmtMoney(r.medianPrice) + "</td>" +
-        "<td class=\"num\">" + fmtDays(r.medianDays) + "</td>" +
-        "<td class=\"num\">" + (r.medianMiles === null ? "–" : oneDecimal.format(r.medianMiles)) + "</td>" +
+        "<td data-label=\"City\">" + esc(r.city) + "</td>" +
+        "<td class=\"num\" data-label=\"Sales\">" + integer.format(r.n) + "</td>" +
+        "<td class=\"num\" data-label=\"Median sale price\">" + fmtMoney(r.medianPrice) + "</td>" +
+        "<td class=\"num\" data-label=\"Median days on market\">" + fmtDays(r.medianDays) + "</td>" +
+        "<td class=\"num\" data-label=\"Median miles to campus\">" + (r.medianMiles === null ? "–" : oneDecimal.format(r.medianMiles)) + "</td>" +
         "</tr>";
     });
     html += "</tbody></table>";
@@ -336,15 +336,15 @@
       { label: "Median miles to campus", fn: function (s) { return s.medianMiles === null ? "–" : oneDecimal.format(s.medianMiles); } }
     ];
 
-    var html = "<table class=\"data-table compare-table\"><thead><tr><th scope=\"col\">Measure</th>";
+    var html = "<table class=\"data-table compare-table stack\"><thead><tr><th scope=\"col\">Measure</th>";
     cols.forEach(function (c) {
       html += "<th scope=\"col\" class=\"num\">" + (c ? esc(c.name) : "Not chosen") + "</th>";
     });
     html += "</tr></thead><tbody>";
     metrics.forEach(function (m) {
-      html += "<tr><td>" + m.label + "</td>";
+      html += "<tr><td data-label=\"Measure\">" + m.label + "</td>";
       cols.forEach(function (c) {
-        html += "<td class=\"num\">" + (c ? m.fn(c.s) : "–") + "</td>";
+        html += "<td class=\"num\" data-label=\"" + esc(c ? c.name : "Not chosen") + "\">" + (c ? m.fn(c.s) : "–") + "</td>";
       });
       html += "</tr>";
     });

@@ -10,9 +10,12 @@
 <body>
   <header class="site-header">
     <div class="wrap">
-      <p class="eyebrow">College-town home sales dataset, version 1.0</p>
-      <h1>Home sales around 11 college campuses</h1>
-      <p class="lede">Ten questions answered from 35,442 sales in 18 cities, with the figures computed in your browser from the data file.</p>
+      <div class="header-top">
+        <p class="eyebrow">College-town home sales dataset, version 1.0</p>
+        <button type="button" id="theme-toggle" class="button theme-toggle" aria-pressed="false">Dark mode</button>
+      </div>
+      <h1>Home sales around <span id="n-campuses">–</span> college campuses</h1>
+      <p class="lede">Ten questions answered from <span id="n-sales">–</span> sales in <span id="n-cities">–</span> cities, with every figure computed in your browser from the data file.</p>
     </div>
   </header>
 
@@ -171,7 +174,7 @@
         <p class="answer" id="q1-answer"></p>
         <figure class="chart">
           <div id="q1-chart" class="chart-box"></div>
-          <figcaption>Median sale price in each of the 18 cities, valid prices only. Highest first.</figcaption>
+          <figcaption>Median sale price in each city, valid prices only. Highest first.</figcaption>
         </figure>
       </section>
 
@@ -300,6 +303,46 @@
           <div id="q10-chart" class="chart-box"></div>
           <figcaption>Distribution of straight-line distance to campus, in miles, for the matching sales.</figcaption>
         </figure>
+      </section>
+
+      <section class="question" id="insights" aria-labelledby="insights-title">
+        <h2 id="insights-title">Insights</h2>
+
+        <div class="insight" id="p1">
+          <h3>P1. Data quality</h3>
+          <p class="template">[Template. To write later: one data-quality problem from the data description sheet, how the analysis handled it, and the effect on the numbers, with a chart or table. About 150 to 300 words.]</p>
+        </div>
+
+        <div class="insight" id="p2">
+          <h3>P2. Working with a coding agent</h3>
+          <p class="template">[Template. To write later: how using a coding agent for this analysis differed from working in pandas or SQL, a specific step that went faster or a mistake that was caught, and which method you prefer. About 150 to 300 words.]</p>
+        </div>
+      </section>
+
+      <section class="question" id="methods" aria-labelledby="methods-title">
+        <h2 id="methods-title">Data and methods</h2>
+
+        <h3>Dataset</h3>
+        <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026 from public property listings. The full column descriptions and known problems are in the <a href="docs/data_description_sheet.md">data description sheet</a>.</p>
+
+        <h3>Rules used</h3>
+        <ul class="methods-list">
+          <li><strong>Valid price.</strong> A sale price from $10,000 to $5,000,000, inclusive. Used for Q1, Q3 (valid-price ranking), Q4, Q5, Q6, Q7, Q8, Q10, the explore section and the key numbers. In Q7, Q8 and Q10, a price limit you enter is clipped to this range. Q2 and the all-rows ranking in Q3 use all rows. Q9 uses all rows with a sale date.</li>
+          <li><strong>Days on market.</strong> Contract date minus list date, in days. Only rows with both dates are used. A blank date is never treated as zero.</li>
+          <li><strong>Missing values.</strong> A blank is never counted as zero. In the explore section, garage, basement and fireplace have an Unknown choice for blanks. A narrowed living-area range leaves out blank and zero living areas, and a narrowed distance range leaves out blank distances.</li>
+          <li><strong>Year and month.</strong> Both come from the sale date.</li>
+          <li><strong>Campus area and city.</strong> Campus area is the university column. City is the city and state together, for example Champaign, IL.</li>
+          <li><strong>Medians and means.</strong> Medians are used unless a question asks for a mean. When two or more places tie, all of them are reported.</li>
+          <li><strong>Tax burden (Q6).</strong> Total annual property tax divided by total sale price, using rows with tax above $0 and below 10% of the sale price.</li>
+          <li><strong>Map.</strong> Each place is placed at the median latitude and longitude of its sales. The map is drawn without a basemap.</li>
+          <li><strong>Rounding.</strong> Prices are shown in whole dollars. Other figures are shown to one decimal place.</li>
+        </ul>
+
+        <h3>Charts</h3>
+        <p>Bar charts (Q1, Q4 to Q10), a scatter chart with a mean-equals-median line (Q2), and a slope chart (Q3). All charts are drawn as SVG in the page, with no charting library, so the page does not depend on an outside service.</p>
+
+        <h3>Limits</h3>
+        <p>The values are as reported by the source and are not checked against county records. Sales outside the valid-price range are left out of the valid-price figures, not corrected. Campus locations are not in the dataset; the map shows each place at the median location of its sales.</p>
       </section>
 
     </div>
