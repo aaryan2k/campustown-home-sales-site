@@ -82,6 +82,87 @@
         </figure>
       </section>
 
+      <section class="question" id="q7" aria-labelledby="q7-title">
+        <h2 id="q7-title"><span class="q-num">Q7</span> For a selected number of bedrooms, which city has the lowest median sale price?</h2>
+        <div class="controls">
+          <label class="field">
+            <span>Bedrooms (exactly)</span>
+            <input type="number" id="q7-beds" min="0" max="20" step="1" value="3" inputmode="numeric">
+          </label>
+        </div>
+        <p class="answer" id="q7-answer" aria-live="polite"></p>
+        <figure class="chart">
+          <div id="q7-chart" class="chart-box"></div>
+          <figcaption>Median sale price in each city, valid prices, for sales with exactly the selected number of bedrooms. Cities with no matching sales are listed in the table.</figcaption>
+        </figure>
+        <div id="q7-table" class="table-wrap"></div>
+      </section>
+
+      <section class="question" id="q8" aria-labelledby="q8-title">
+        <h2 id="q8-title"><span class="q-num">Q8</span> For a selected price range, which city has the shortest median days on market?</h2>
+        <div class="controls">
+          <label class="field">
+            <span>Minimum price</span>
+            <input type="number" id="q8-min" min="0" step="1000" value="300000" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Maximum price</span>
+            <input type="number" id="q8-max" min="0" step="1000" value="500000" inputmode="numeric">
+          </label>
+        </div>
+        <p class="note">The range includes both ends. Sales outside $10,000 to $5,000,000 are never counted.</p>
+        <p class="answer" id="q8-answer" aria-live="polite"></p>
+        <figure class="chart">
+          <div id="q8-chart" class="chart-box"></div>
+          <figcaption>Median days from listing to contract in each city, for sales in the selected price range that have both dates.</figcaption>
+        </figure>
+        <div id="q8-table" class="table-wrap"></div>
+      </section>
+
+      <section class="question" id="q9" aria-labelledby="q9-title">
+        <h2 id="q9-title"><span class="q-num">Q9</span> For a selected city and year, how many sales were recorded in each month?</h2>
+        <div class="controls">
+          <label class="field">
+            <span>City</span>
+            <select id="q9-city"></select>
+          </label>
+          <label class="field">
+            <span>Year of sale</span>
+            <select id="q9-year"></select>
+          </label>
+        </div>
+        <p class="note">All rows with a sale date are counted, with no price rule.</p>
+        <p class="answer" id="q9-answer" aria-live="polite"></p>
+        <figure class="chart">
+          <div id="q9-chart" class="chart-box"></div>
+          <figcaption>Number of sales in each month of the selected year, January at the top.</figcaption>
+        </figure>
+      </section>
+
+      <section class="question" id="q10" aria-labelledby="q10-title">
+        <h2 id="q10-title"><span class="q-num">Q10</span> For a selected campus area, maximum budget and minimum bedrooms, what is the median distance to campus?</h2>
+        <div class="controls">
+          <label class="field">
+            <span>Campus area</span>
+            <select id="q10-campus"></select>
+          </label>
+          <label class="field">
+            <span>Maximum budget</span>
+            <input type="number" id="q10-budget" min="0" step="1000" value="500000" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Minimum bedrooms</span>
+            <input type="number" id="q10-beds" min="0" max="20" step="1" value="3" inputmode="numeric">
+          </label>
+        </div>
+        <p class="note">Valid prices only. The budget and bedroom minimum both include their end values.</p>
+        <p class="answer" id="q10-answer" aria-live="polite"></p>
+        <figure class="chart">
+          <div id="q10-chart" class="chart-box"></div>
+          <figcaption>Distribution of straight-line distance to campus, in miles, for the matching sales.</figcaption>
+        </figure>
+      </section>
+
     </div>
   </main>
 

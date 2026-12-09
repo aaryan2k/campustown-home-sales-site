@@ -89,7 +89,9 @@
       saleDate: col("sale_date"),
       listDate: col("list_date"),
       contractDate: col("contract_date"),
-      tax: col("tax_annual_amount")
+      tax: col("tax_annual_amount"),
+      beds: col("beds"),
+      miles: col("miles_to_campus")
     };
 
     var rows = [];
@@ -108,8 +110,11 @@
         campus: f[idx.campus].trim(),
         price: price,
         year: saleMs === null ? null : new Date(saleMs).getUTCFullYear(),
+        month: saleMs === null ? null : new Date(saleMs).getUTCMonth() + 1,
         daysOnMarket: (listMs !== null && contractMs !== null) ? Math.round((contractMs - listMs) / DAY_MS) : null,
         tax: tax,
+        beds: parseWhole(f[idx.beds]),
+        miles: parseNumber(f[idx.miles]),
         valid: price !== null && price >= PRICE_MIN && price <= PRICE_MAX
       });
     }
@@ -292,6 +297,90 @@
     };
   }
 
+  function citiesOf(rows) {
+    return groupBy(rows, function (r) { return r.city; }).keys.slice().sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  // Q7. For exactly `bedrooms` bedrooms, which city has the lowest median sale price? Valid prices.
+  // Every city is listed; a city with no matching sales has n = 0 and no median.
+  function q7(rows, bedrooms) {
+    var usable = rows.filter(function (r) { return r.valid && r.beds === bedrooms; });
+    var g = groupBy(usable, function (r) { return r.city; });
+    var items = citiesOf(rows).map(function (city) {
+      var prices = (g.groups[city] || []).map(function (r) { return r.price; });
+      return { city: city, n: prices.length, median: prices.length ? median(prices) : null };
+    });
+    var withSales = items.filter(function (it) { return it.n > 0; });
+    items.sort(function (a, b) {
+      if (a.median === null) { return 1; }
+      if (b.median === null) { return -1; }
+      return a.median - b.median || a.city.localeCompare(b.city);
+    });
+    return {
+      items: items,
+      lowest: withSales.length ? bottomTied(withSales, function (it) { return it.median; }) : []
+    };
+  }
+
+  // Q8. For a price range, which city has the shortest median days on market?
+  // The range is inclusive. The valid-price rule still applies, so the range is clipped to $10,000 to $5,000,000.
+  // Rows need both dates.
+  function q8(rows, minPrice, maxPrice) {
+    var lo = Math.max(minPrice, PRICE_MIN);
+    var hi = Math.min(maxPrice, PRICE_MAX);
+    var usable = rows.filter(function (r) {
+      return r.price !== null && r.price >= lo && r.price <= hi && r.daysOnMarket !== null;
+    });
+    var g = groupBy(usable, function (r) { return r.city; });
+    var items = citiesOf(rows).map(function (city) {
+      var days = (g.groups[city] || []).map(function (r) { return r.daysOnMarket; });
+      return { city: city, n: days.length, median: days.length ? median(days) : null };
+    });
+    var withSales = items.filter(function (it) { return it.n > 0; });
+    items.sort(function (a, b) {
+      if (a.median === null) { return 1; }
+      if (b.median === null) { return -1; }
+      return a.median - b.median || a.city.localeCompare(b.city);
+    });
+    return {
+      items: items,
+      clippedLow: lo,
+      clippedHigh: hi,
+      shortest: withSales.length ? bottomTied(withSales, function (it) { return it.median; }) : []
+    };
+  }
+
+  // Q9. For a city and year, how many sales in each month? All rows with a sale date (no price rule).
+  function q9(rows, city, year) {
+    var counts = [];
+    for (var m = 1; m <= 12; m++) { counts.push(0); }
+    rows.forEach(function (r) {
+      if (r.city === city && r.year === year && r.month !== null) { counts[r.month - 1]++; }
+    });
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    var best = Math.max.apply(null, counts);
+    var topMonths = [];
+    if (total > 0) {
+      counts.forEach(function (c, i) { if (c === best) { topMonths.push(i + 1); } });
+    }
+    return { counts: counts, total: total, topMonths: topMonths };
+  }
+
+  // Q10. For a campus area, maximum budget and minimum bedrooms, what is the median distance to campus?
+  // Valid prices, capped at the budget (inclusive). Beds at or above the minimum (inclusive).
+  function q10(rows, campus, maxBudget, minBeds) {
+    var usable = rows.filter(function (r) {
+      return r.valid && r.campus === campus && r.price <= maxBudget &&
+        r.beds !== null && r.beds >= minBeds && r.miles !== null;
+    });
+    var miles = usable.map(function (r) { return r.miles; });
+    return {
+      n: usable.length,
+      median: usable.length ? median(miles) : null,
+      miles: miles
+    };
+  }
+
   function load(url) {
     return fetch(url || CSV_URL)
       .then(function (response) {
@@ -314,6 +403,11 @@
     q3: q3,
     q4: q4,
     q5: q5,
-    q6: q6
+    q6: q6,
+    q7: q7,
+    q8: q8,
+    q9: q9,
+    q10: q10,
+    citiesOf: citiesOf
   };
 })(window);

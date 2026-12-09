@@ -346,6 +346,302 @@
     });
   }
 
+  // ---- Shared helpers for Q7 to Q10 ----------------------------------------------------
+
+  var MONTHS = ["January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"];
+
+  // Whole number from an input, or null if it is empty or not a whole number.
+  function readWhole(id) {
+    var raw = document.getElementById(id).value.trim();
+    return /^\d+$/.test(raw) ? parseInt(raw, 10) : null;
+  }
+
+  // Dollar or other decimal amount from an input, or null if it is empty or not a number.
+  function readAmount(id) {
+    var raw = document.getElementById(id).value.trim();
+    return /^\d+(\.\d+)?$/.test(raw) ? parseFloat(raw) : null;
+  }
+
+  function fillSelect(id, options, selected) {
+    var select = document.getElementById(id);
+    select.innerHTML = "";
+    options.forEach(function (o) {
+      var opt = document.createElement("option");
+      opt.value = o.value;
+      opt.textContent = o.label;
+      if (String(o.value) === String(selected)) { opt.selected = true; }
+      select.appendChild(opt);
+    });
+  }
+
+  // Builds a sortable-looking results table. Highlighted rows are the answer.
+  function buildTable(wrapId, caption, headers, rowsData) {
+    var wrap = document.getElementById(wrapId);
+    wrap.innerHTML = "";
+    var table = document.createElement("table");
+    table.className = "data-table";
+    var head = "<caption>" + esc(caption) + "</caption><thead><tr>" + headers.map(function (h) {
+      return "<th scope=\"col\"" + (h.num ? " class=\"num\"" : "") + ">" + esc(h.label) + "</th>";
+    }).join("") + "</tr></thead>";
+    table.innerHTML = head;
+    var tbody = document.createElement("tbody");
+    rowsData.forEach(function (row) {
+      var tr = document.createElement("tr");
+      if (row.highlight) { tr.className = "is-answer"; }
+      tr.innerHTML = row.cells.map(function (c, i) {
+        return "<td" + (headers[i].num ? " class=\"num\"" : "") + ">" + esc(c) + "</td>";
+      }).join("");
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  function clearChart(id) {
+    document.getElementById(id).innerHTML = "";
+  }
+
+  // ---- Q7 -----------------------------------------------------------------------------
+
+  function renderQ7(rows) {
+    function update() {
+      var beds = readWhole("q7-beds");
+      if (beds === null) {
+        setAnswer("q7-answer", "Enter a whole number of bedrooms, for example 3.");
+        clearChart("q7-chart");
+        document.getElementById("q7-table").innerHTML = "";
+        return;
+      }
+      var q = Analysis.q7(rows, beds);
+      var withSales = q.items.filter(function (it) { return it.n > 0; });
+      var noun = beds === 1 ? "bedroom" : "bedrooms";
+      var text;
+      if (q.lowest.length === 0) {
+        text = "No valid sales have exactly " + integer.format(beds) + " " + noun + ".";
+        clearChart("q7-chart");
+      } else {
+        var first = q.lowest[0];
+        if (q.lowest.length === 1) {
+          text = "<strong>" + esc(first.city) + "</strong> has the lowest median sale price for sales with exactly " +
+            integer.format(beds) + " " + noun + ": <strong>" + money.format(first.median) + "</strong>, from " +
+            plural(first.n, "valid sale") + ".";
+        } else {
+          text = esc(joinNames(q.lowest.map(function (t) { return t.city; }))) +
+            " tie for the lowest median sale price for sales with exactly " + integer.format(beds) + " " + noun +
+            ", at <strong>" + money.format(first.median) + "</strong> each.";
+        }
+        var lowSet = {};
+        q.lowest.forEach(function (t) { lowSet[t.city] = true; });
+        Charts.barChart(document.getElementById("q7-chart"), {
+          ariaLabel: "Bar chart of the median sale price in each city for sales with " + beds + " " + noun,
+          axisLabel: "Median sale price",
+          format: function (v) { return money.format(v); },
+          axisFormat: moneyShort,
+          items: withSales.map(function (it) {
+            return {
+              label: it.city,
+              value: it.median,
+              highlight: !!lowSet[it.city],
+              tip: it.city + ": median " + money.format(it.median) + " from " + plural(it.n, "valid sale")
+            };
+          })
+        });
+      }
+      var missing = q.items.length - withSales.length;
+      if (missing > 0) {
+        text += " " + integer.format(missing) + " " + (missing === 1 ? "city has" : "cities have") +
+          " no matching sales and " + (missing === 1 ? "is" : "are") + " not ranked.";
+      }
+      setAnswer("q7-answer", text);
+      buildTable("q7-table", "Every city for exactly " + integer.format(beds) + " " + noun + ", valid prices",
+        [{ label: "City" }, { label: "Sales", num: true }, { label: "Median sale price", num: true }],
+        q.items.map(function (it) {
+          return {
+            highlight: !!(q.lowest.filter(function (t) { return t.city === it.city; }).length),
+            cells: [it.city, integer.format(it.n), it.n ? money.format(it.median) : "No sales"]
+          };
+        }));
+    }
+    document.getElementById("q7-beds").addEventListener("input", update);
+    update();
+  }
+
+  // ---- Q8 -----------------------------------------------------------------------------
+
+  function renderQ8(rows) {
+    function update() {
+      var minP = readAmount("q8-min");
+      var maxP = readAmount("q8-max");
+      if (minP === null || maxP === null) {
+        setAnswer("q8-answer", "Enter a minimum and a maximum price.");
+        clearChart("q8-chart");
+        document.getElementById("q8-table").innerHTML = "";
+        return;
+      }
+      if (minP > maxP) {
+        setAnswer("q8-answer", "The minimum price is above the maximum. Change one of them.");
+        clearChart("q8-chart");
+        document.getElementById("q8-table").innerHTML = "";
+        return;
+      }
+      var q = Analysis.q8(rows, minP, maxP);
+      var range = money.format(q.clippedLow) + " to " + money.format(q.clippedHigh);
+      var withSales = q.items.filter(function (it) { return it.n > 0; });
+      var text;
+      if (q.shortest.length === 0) {
+        text = "No sales in " + range + " have both dates.";
+        clearChart("q8-chart");
+      } else {
+        var first = q.shortest[0];
+        if (q.shortest.length === 1) {
+          text = "<strong>" + esc(first.city) + "</strong> has the shortest median days on market, at <strong>" +
+            oneDecimal.format(first.median) + " days</strong>, from " + plural(first.n, "sale") + ".";
+        } else {
+          text = esc(joinNames(q.shortest.map(function (t) { return t.city; }))) +
+            " tie for the shortest median days on market, at " + oneDecimal.format(first.median) + " days each.";
+        }
+        var shortSet = {};
+        q.shortest.forEach(function (t) { shortSet[t.city] = true; });
+        Charts.barChart(document.getElementById("q8-chart"), {
+          ariaLabel: "Bar chart of the median days on market in each city for the selected price range",
+          axisLabel: "Median days on market (listing to contract)",
+          format: function (v) { return oneDecimal.format(v) + " days"; },
+          axisFormat: function (v) { return integer.format(v); },
+          items: withSales.slice().sort(function (a, b) { return a.median - b.median || a.city.localeCompare(b.city); }).map(function (it) {
+            return {
+              label: it.city,
+              value: it.median,
+              highlight: !!shortSet[it.city],
+              tip: it.city + ": median " + oneDecimal.format(it.median) + " days from " + plural(it.n, "sale")
+            };
+          })
+        });
+      }
+      text = "Price range used: " + range + ". " + text;
+      var missing = q.items.length - withSales.length;
+      if (missing > 0) {
+        text += " " + integer.format(missing) + " " + (missing === 1 ? "city has" : "cities have") +
+          " no sales with both dates in this range.";
+      }
+      setAnswer("q8-answer", text);
+      buildTable("q8-table", "Every city for the selected price range",
+        [{ label: "City" }, { label: "Sales used", num: true }, { label: "Median days on market", num: true }],
+        q.items.map(function (it) {
+          return {
+            highlight: !!(q.shortest.filter(function (t) { return t.city === it.city; }).length),
+            cells: [it.city, integer.format(it.n), it.n ? oneDecimal.format(it.median) : "No sales"]
+          };
+        }));
+    }
+    document.getElementById("q8-min").addEventListener("input", update);
+    document.getElementById("q8-max").addEventListener("input", update);
+    update();
+  }
+
+  // ---- Q9 -----------------------------------------------------------------------------
+
+  function renderQ9(rows) {
+    var cities = Analysis.citiesOf(rows);
+    var years = [];
+    rows.forEach(function (r) { if (r.year !== null && years.indexOf(r.year) < 0) { years.push(r.year); } });
+    years.sort(function (a, b) { return a - b; });
+    var defaultCity = cities.indexOf("Gainesville, FL") >= 0 ? "Gainesville, FL" : cities[0];
+    fillSelect("q9-city", cities.map(function (c) { return { value: c, label: c }; }), defaultCity);
+    fillSelect("q9-year", years.map(function (y) { return { value: y, label: String(y) }; }), years[years.length - 1]);
+
+    function update() {
+      var city = document.getElementById("q9-city").value;
+      var year = parseInt(document.getElementById("q9-year").value, 10);
+      var q = Analysis.q9(rows, city, year);
+      var text;
+      if (q.total === 0) {
+        text = "No sales are recorded for " + esc(city) + " in " + year + ".";
+        clearChart("q9-chart");
+      } else {
+        var names = q.topMonths.map(function (m) { return MONTHS[m - 1]; });
+        var best = q.counts[q.topMonths[0] - 1];
+        text = "<strong>" + esc(joinNames(names)) + "</strong> " + (names.length === 1 ? "has" : "tie for") +
+          " the most sales in " + esc(city) + " in " + year + ": " + plural(best, "sale") + " " +
+          (names.length === 1 ? "in that month" : "each") + ". " +
+          "There are " + plural(q.total, "sale") + " in " + year + " in total.";
+        Charts.barChart(document.getElementById("q9-chart"), {
+          ariaLabel: "Bar chart of the number of sales in each month of " + year + " in " + city,
+          axisLabel: "Number of sales",
+          format: function (v) { return integer.format(v); },
+          axisFormat: function (v) { return integer.format(v); },
+          items: q.counts.map(function (c, i) {
+            return {
+              label: MONTHS[i],
+              value: c,
+              highlight: q.topMonths.indexOf(i + 1) >= 0,
+              tip: MONTHS[i] + " " + year + ": " + plural(c, "sale")
+            };
+          })
+        });
+      }
+      setAnswer("q9-answer", text);
+    }
+    document.getElementById("q9-city").addEventListener("change", update);
+    document.getElementById("q9-year").addEventListener("change", update);
+    update();
+  }
+
+  // ---- Q10 ----------------------------------------------------------------------------
+
+  function renderQ10(rows) {
+    var campuses = [];
+    rows.forEach(function (r) { if (campuses.indexOf(r.campus) < 0) { campuses.push(r.campus); } });
+    campuses.sort(function (a, b) { return a.localeCompare(b); });
+    var defaultCampus = campuses.indexOf("University of Michigan") >= 0 ? "University of Michigan" : campuses[0];
+    fillSelect("q10-campus", campuses.map(function (c) { return { value: c, label: c }; }), defaultCampus);
+
+    function update() {
+      var campus = document.getElementById("q10-campus").value;
+      var budget = readAmount("q10-budget");
+      var minBeds = readWhole("q10-beds");
+      if (budget === null || minBeds === null) {
+        setAnswer("q10-answer", "Enter a maximum budget and a minimum number of bedrooms.");
+        clearChart("q10-chart");
+        return;
+      }
+      var q = Analysis.q10(rows, campus, budget, minBeds);
+      var conditions = "in " + esc(campus) + " priced up to " + money.format(budget) + " with at least " +
+        integer.format(minBeds) + " " + (minBeds === 1 ? "bedroom" : "bedrooms");
+      var text;
+      if (q.n === 0) {
+        text = "No valid sales are " + conditions + ".";
+        clearChart("q10-chart");
+      } else {
+        text = "The median distance to campus is <strong>" + oneDecimal.format(q.median) + " miles</strong> for " +
+          plural(q.n, "sale") + " " + conditions + ".";
+        var top = Math.max.apply(null, q.miles);
+        var bins = [];
+        for (var b = 0; b <= Math.floor(top); b++) { bins.push(0); }
+        q.miles.forEach(function (m) { bins[Math.floor(m)]++; });
+        var medBin = Math.floor(q.median);
+        Charts.barChart(document.getElementById("q10-chart"), {
+          ariaLabel: "Bar chart of how many matching sales are in each mile band from campus",
+          axisLabel: "Sales in each one-mile band from campus",
+          format: function (v) { return integer.format(v); },
+          axisFormat: function (v) { return integer.format(v); },
+          items: bins.map(function (c, i) {
+            return {
+              label: i + " to " + (i + 1) + " mi",
+              value: c,
+              highlight: i === medBin,
+              tip: i + " to " + (i + 1) + " miles: " + plural(c, "sale") + ". Highlighted band holds the median."
+            };
+          })
+        });
+      }
+      setAnswer("q10-answer", text);
+    }
+    ["q10-campus"].forEach(function (id) { document.getElementById(id).addEventListener("change", update); });
+    ["q10-budget", "q10-beds"].forEach(function (id) { document.getElementById(id).addEventListener("input", update); });
+    update();
+  }
+
   // ---- Start ----------------------------------------------------------------------------
 
   var status = document.getElementById("status");
@@ -358,6 +654,10 @@
       renderQ4(rows);
       renderQ5(rows);
       renderQ6(rows);
+      renderQ7(rows);
+      renderQ8(rows);
+      renderQ9(rows);
+      renderQ10(rows);
       status.hidden = true;
       document.getElementById("report").hidden = false;
     })
