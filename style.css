@@ -139,9 +139,29 @@ main { padding-top: 1.5rem; padding-bottom: 2rem; }
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 0.3rem;
-  padding: 0.4rem 0.5rem;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  min-height: 2.5rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
+.field input:hover, .field select:hover { border-color: var(--muted); }
+.field input:focus, .field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* Select menus get a drawn chevron instead of the browser default. */
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%235b6470' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.75rem 0.5rem;
+  cursor: pointer;
+}
+.field input[type="number"] { font-variant-numeric: tabular-nums; }
 .note { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.875rem; }
 
 .explore { padding: 2rem 0; border-bottom: 1px solid var(--line); }
@@ -175,7 +195,27 @@ main { padding-top: 1.5rem; padding-bottom: 2rem; }
   border-radius: 0.3rem;
   cursor: pointer;
 }
-.button:hover { border-color: var(--accent); }
+.button { transition: border-color 0.15s, background-color 0.15s; }
+.button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.button:active { transform: translateY(1px); }
+.explore-chart, .explore-chart .chart-box { min-height: 0; }
+#explore-message:not(:empty) {
+  padding: 0.7rem 0.9rem;
+  margin: 0 0 1rem;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.3rem;
+  color: var(--text);
+}
+.status {
+  padding: 1rem 0;
+  font-style: italic;
+}
+.key { border: 1px solid var(--line); background: var(--bg); }
+.key-value { color: var(--text); }
+.data-table th button:hover span { color: var(--accent); }
+.data-table tbody tr:hover td { background: var(--surface); }
+.seg:focus-visible, .chip:focus-visible { position: relative; z-index: 1; }
 
 .key-numbers {
   display: grid;
