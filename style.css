@@ -186,6 +186,53 @@ main { padding-top: 1.5rem; padding-bottom: 2rem; }
 .sort-icon { width: 0.6rem; height: 0.75rem; flex: none; }
 .sort-icon path { fill: var(--line); }
 .sort-icon path.is-on { fill: var(--accent); }
+.map-panel { margin: 1rem 0 1.5rem; }
+.map-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.map-title { margin: 0; font-size: 1rem; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 0.35rem; overflow: hidden; }
+.seg {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 0;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+}
+.seg[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
+.seg:hover { color: var(--text); }
+.map-box { width: 100%; background: var(--surface); border-radius: 0.4rem; padding: 0.25rem; }
+.map-svg { display: block; width: 100%; height: auto; }
+.map-grid { stroke: var(--grid); stroke-width: 1; }
+.map-axis { fill: var(--muted); font-size: 11px; }
+.map-label { fill: var(--accent); font-size: 13px; font-weight: 600; }
+.map-place { cursor: pointer; outline: none; }
+.map-place circle { fill: var(--bar); fill-opacity: 0.55; stroke: var(--bg); stroke-width: 1.5; transition: fill-opacity 0.15s; }
+.map-place:hover circle { fill-opacity: 0.85; }
+.map-place.is-selected circle { fill: var(--accent); fill-opacity: 0.95; }
+.map-place.is-empty circle { fill-opacity: 0.15; }
+.map-place:focus-visible circle { stroke: var(--accent); stroke-width: 3; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.chip {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; }
+.chip:focus-visible, .seg:focus-visible, .button:focus-visible, .sort-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.field select:focus-visible, .field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.explore-chart { margin-top: 1.25rem; }
+
 .compare { margin-top: 2rem; }
 .compare h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
 

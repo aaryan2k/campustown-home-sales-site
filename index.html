@@ -128,6 +128,24 @@
         </div>
         <p id="explore-message" class="note" aria-live="polite"></p>
 
+        <div class="map-panel">
+          <div class="map-head">
+            <h3 class="map-title">Map</h3>
+            <div class="segmented" role="group" aria-label="Show places as">
+              <button type="button" id="map-mode-city" class="seg" aria-pressed="true">Cities</button>
+              <button type="button" id="map-mode-campus" class="seg" aria-pressed="false">Campus areas</button>
+            </div>
+          </div>
+          <div id="explore-map" class="map-box"></div>
+          <div id="map-chips" class="chips" aria-label="Places to filter by"></div>
+          <p class="note" id="map-note"></p>
+        </div>
+
+        <figure class="chart explore-chart">
+          <div id="explore-chart" class="chart-box"></div>
+          <figcaption>Median sale price in each city under the current filters. The selected city is in the accent color.</figcaption>
+        </figure>
+
         <div id="explore-table" class="table-wrap"></div>
 
         <div class="compare" aria-labelledby="compare-title">

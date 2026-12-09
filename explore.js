@@ -43,7 +43,9 @@
     campuses: [],
     years: [],
     bounds: { areaLo: 0, areaHi: 0, milesLo: 0, milesHi: 0 },
-    sort: { key: "n", dir: "desc" }
+    sort: { key: "n", dir: "desc" },
+    mapMode: "city",
+    places: { city: [], campus: [] }
   };
 
   function $(id) { return document.getElementById(id); }
@@ -350,6 +352,171 @@
     $("compare-table").innerHTML = html;
   }
 
+  // ---- Map ---------------------------------------------------------------------------
+  // Each place sits at the median latitude and longitude of its sales. The map is drawn
+  // as plain SVG, with no basemap, so it needs no outside service.
+
+  var MAP_W = 640;
+  var MAP_LON = { min: -124, max: -75 };
+  var MAP_LAT = { min: 27, max: 46 };
+  var MAP_H = Math.round(MAP_W * (MAP_LAT.max - MAP_LAT.min) / ((MAP_LON.max - MAP_LON.min) * 0.8));
+
+  function projectPoint(lat, lon) {
+    return [
+      (lon - MAP_LON.min) / (MAP_LON.max - MAP_LON.min) * MAP_W,
+      (MAP_LAT.max - lat) / (MAP_LAT.max - MAP_LAT.min) * MAP_H
+    ];
+  }
+
+  function placesFor(mode) {
+    var keyOf = mode === "campus" ? function (r) { return r.campus; } : function (r) { return r.city; };
+    var located = state.rows.filter(function (r) { return r.lat !== null && r.lon !== null; });
+    var g = {};
+    var keys = [];
+    located.forEach(function (r) {
+      var k = keyOf(r);
+      if (!g[k]) { g[k] = { lats: [], lons: [] }; keys.push(k); }
+      g[k].lats.push(r.lat);
+      g[k].lons.push(r.lon);
+    });
+    return keys.map(function (k) {
+      return { name: k, lat: Analysis.median(g[k].lats), lon: Analysis.median(g[k].lons) };
+    });
+  }
+
+  function selectedFor(mode) {
+    return mode === "campus" ? $(ids.campus).value : $(ids.city).value;
+  }
+
+  function renderMap(filtered) {
+    var mode = state.mapMode;
+    var places = state.places[mode];
+    var counts = {};
+    filtered.forEach(function (r) {
+      var k = mode === "campus" ? r.campus : r.city;
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    var selected = selectedFor(mode);
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + MAP_W + " " + MAP_H);
+    svg.setAttribute("role", "group");
+    svg.setAttribute("aria-label", "Map of " + (mode === "campus" ? "campus areas" : "cities") + ". Select a place to filter the page.");
+    svg.setAttribute("class", "map-svg");
+
+    function line(x1, y1, x2, y2) {
+      var l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      l.setAttribute("class", "map-grid");
+      svg.appendChild(l);
+    }
+    function label(text, x, y, cls) {
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("class", cls);
+      t.textContent = text;
+      svg.appendChild(t);
+    }
+    [-120, -110, -100, -90, -80].forEach(function (lon) {
+      var p = projectPoint(MAP_LAT.max, lon);
+      line(p[0], 0, p[0], MAP_H);
+      label(Math.abs(lon) + "°W", p[0] + 3, MAP_H - 6, "map-axis");
+    });
+    [30, 35, 40, 45].forEach(function (lat) {
+      var p = projectPoint(lat, MAP_LON.min);
+      line(0, p[1], MAP_W, p[1]);
+      label(lat + "°N", 4, p[1] - 4, "map-axis");
+    });
+
+    places.forEach(function (pl) {
+      var n = counts[pl.name] || 0;
+      var xy = projectPoint(pl.lat, pl.lon);
+      var isSel = pl.name === selected;
+      var g = document.createElementNS(NS, "g");
+      g.setAttribute("class", "map-place" + (isSel ? " is-selected" : "") + (n === 0 ? " is-empty" : ""));
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("aria-pressed", isSel ? "true" : "false");
+      g.setAttribute("aria-label", pl.name + ": " + integer.format(n) + " sales under the filters");
+      var title = document.createElementNS(NS, "title");
+      title.textContent = pl.name + ": " + integer.format(n) + " sales under the filters. Select to filter.";
+      g.appendChild(title);
+      var dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("cx", xy[0]); dot.setAttribute("cy", xy[1]);
+      dot.setAttribute("r", (4 + Math.sqrt(n) / 5).toFixed(1));
+      g.appendChild(dot);
+      g.addEventListener("click", function () { selectPlace(pl.name); });
+      g.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectPlace(pl.name); }
+      });
+      svg.appendChild(g);
+      if (isSel) {
+        label(pl.name, xy[0] + 10, xy[1] + 4, "map-label");
+      }
+    });
+
+    var box = $("explore-map");
+    box.innerHTML = "";
+    box.appendChild(svg);
+
+    // Some places sit a few miles apart and their dots overlap at this scale, so every place
+    // is also a button below the map.
+    var chips = $("map-chips");
+    chips.innerHTML = "";
+    places.forEach(function (pl) {
+      var n = counts[pl.name] || 0;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (pl.name === selected ? " is-selected" : "");
+      btn.setAttribute("aria-pressed", pl.name === selected ? "true" : "false");
+      btn.textContent = pl.name + " (" + integer.format(n) + ")";
+      btn.addEventListener("click", function () { selectPlace(pl.name); });
+      chips.appendChild(btn);
+    });
+    $("map-note").textContent = (mode === "campus" ? "Campus areas" : "Cities") +
+      " are placed at the median location of their sales. Select a dot to filter the page to it; select it again to clear.";
+  }
+
+  function selectPlace(name) {
+    var id = state.mapMode === "campus" ? ids.campus : ids.city;
+    $(id).value = $(id).value === name ? "" : name;
+    update();
+  }
+
+  function setMapMode(mode) {
+    state.mapMode = mode;
+    $("map-mode-city").setAttribute("aria-pressed", mode === "city" ? "true" : "false");
+    $("map-mode-campus").setAttribute("aria-pressed", mode === "campus" ? "true" : "false");
+    render();
+  }
+
+  // ---- Chart under the filters ----------------------------------------------------
+
+  function renderExploreChart(rows, selectedCity) {
+    var summaries = Analysis.summarizeByCity(rows, state.cities).filter(function (s) { return s.n > 0; });
+    summaries.sort(function (a, b) { return b.medianPrice - a.medianPrice || a.city.localeCompare(b.city); });
+    if (summaries.length === 0) {
+      $("explore-chart").innerHTML = "";
+      return;
+    }
+    Charts.barChart($("explore-chart"), {
+      ariaLabel: "Bar chart of the median sale price in each city under the current filters",
+      axisLabel: "Median sale price under the current filters",
+      format: function (v) { return money.format(Math.round(v)); },
+      axisFormat: function (v) {
+        if (Math.abs(v) >= 1000000) { return "$" + oneDecimal.format(v / 1000000) + "M"; }
+        return "$" + integer.format(Math.round(v / 1000)) + "K";
+      },
+      items: summaries.map(function (s) {
+        return {
+          label: s.city,
+          value: s.medianPrice,
+          highlight: s.city === selectedCity,
+          tip: s.city + ": median " + money.format(Math.round(s.medianPrice)) + " from " + integer.format(s.n) + " sales"
+        };
+      })
+    });
+  }
+
   function render() {
     var f = readFilters();
     var filtered = Analysis.filterSales(state.rows, f);
@@ -365,6 +532,9 @@
       message = "No sales match these filters. Try a wider price range or fewer feature filters.";
     }
     $("explore-message").textContent = message;
+
+    renderMap(filtered);
+    renderExploreChart(filtered, f.city);
 
     // The table compares cities under the filters, including the city filter, so the other cities show no sales.
     renderTable(Analysis.summarizeByCity(filtered, state.cities));
@@ -452,6 +622,10 @@
       setDefaults();
       update();
     });
+
+    state.places = { city: placesFor("city"), campus: placesFor("campus") };
+    $("map-mode-city").addEventListener("click", function () { setMapMode("city"); });
+    $("map-mode-campus").addEventListener("click", function () { setMapMode("campus"); });
 
     render();
   }

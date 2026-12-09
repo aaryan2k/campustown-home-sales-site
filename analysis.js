@@ -95,7 +95,9 @@
       living: col("living_area_sqft"),
       garage: col("has_garage"),
       basement: col("has_basement"),
-      fireplace: col("has_fireplace")
+      fireplace: col("has_fireplace"),
+      lat: col("latitude"),
+      lon: col("longitude")
     };
 
     var rows = [];
@@ -123,6 +125,8 @@
         garage: parseWhole(f[idx.garage]),
         basement: parseWhole(f[idx.basement]),
         fireplace: parseWhole(f[idx.fireplace]),
+        lat: parseNumber(f[idx.lat]),
+        lon: parseNumber(f[idx.lon]),
         valid: price !== null && price >= PRICE_MIN && price <= PRICE_MAX
       });
     }
