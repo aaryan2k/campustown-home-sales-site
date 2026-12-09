@@ -313,12 +313,15 @@
 
         <div class="insight" id="p1">
           <h3>P1. Data quality</h3>
-          <p class="template">[Template. To write later: one data-quality problem from the data description sheet, how the analysis handled it, and the effect on the numbers, with a chart or table. About 150 to 300 words.]</p>
+          <div id="p1-body" class="insight-body"></div>
         </div>
 
         <div class="insight" id="p2">
           <h3>P2. Working with a coding agent</h3>
-          <p class="template">[Template. To write later: how using a coding agent for this analysis differed from working in pandas or SQL, a specific step that went faster or a mistake that was caught, and which method you prefer. About 150 to 300 words.]</p>
+          <p>Using a coding agent was different from doing this in pandas or SQL in a Jupyter notebook mainly in how much of the detail I did not have to handle myself. In a notebook I would write each query, check each result and build each chart by hand. Here I described each step in plain words, and the agent wrote the code, the calculations and the pages. Building the Q1 to Q10 sections, the filters and the map went quickly, and I did not have to work through every line of code.</p>
+          <p>The agent still made mistakes, and checking the output caught them. A Q3 sentence read "3 citys change rank." A slider step rounded the default living-area range, so the explore section left out some sales that should have been counted; comparing its key numbers with a separate calculation showed the problem. A later edit also stopped the whole explore section from loading, and the error message on the page showed the cause. Each one was small to fix, but none would have shown up without checking.</p>
+          <p>Some things would have been harder in a notebook: testing the interactive parts, such as the filters, tooltips, keyboard use and the layout on a phone, and making sure the same figure appeared in the text, the table and the chart.</p>
+          <p>I prefer the agent, because I don't have to do the nitty-gritty details myself. I still check its numbers against a separate calculation, because the mistakes above show that its output needs checking.</p>
         </div>
       </section>
 

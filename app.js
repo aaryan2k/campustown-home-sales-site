@@ -673,6 +673,48 @@
     applyTheme(next);
   });
 
+  // ---- Insights P1: data quality (the impossible-values problem) -----------------------
+
+  function renderP1(rows) {
+    var e = Analysis.taxRuleEffect(rows);
+    var big = e.largest;
+    var va = e.items.filter(function (it) { return it.campus === "University of Virginia"; })[0];
+    var withName = e.withTop.length === 1 ? e.withTop[0] : joinNames(e.withTop);
+    var withoutName = e.withoutTop.length === 1 ? e.withoutTop[0] : joinNames(e.withoutTop);
+
+    var html = "";
+    html += "<p>The data description sheet lists values that are impossible on their face. I worked on the one that changes a result on this site: annual property tax bills. One bill in the file is exactly " +
+      money.format(big.tax) + ". Q6 divides total tax by total sale price for each campus area, so a single bill like that would dominate its campus's total.</p>";
+    html += "<p>I used the rule set for Q6: a row counts only if its tax is above $0 and below 10% of its sale price. That removes <strong>" +
+      integer.format(e.removedTotal) + "</strong> valid-price rows. The largest tax bill among valid-price rows, " + money.format(big.tax) +
+      ", is on a " + money.format(big.price) + " sale at " + esc(big.campus) + ", so it is one of the rows removed.</p>";
+    var topWith = e.items.filter(function (it) { return it.campus === e.withTop[0]; })[0];
+    var topWithout = e.items.filter(function (it) { return it.campus === e.withoutTop[0]; })[0];
+    html += "<p>The rule changes the answer. Without it, the highest campus area is <strong>" + esc(withoutName) + "</strong>, at " +
+      pctOne(topWithout.withoutRule) + ". With it, the highest is <strong>" + esc(withName) + "</strong>, at " + pctOne(topWith.withRule) +
+      ". " + esc(va.campus) + " alone moves from " + pctOne(va.withRule) + " to " + pctOne(va.withoutRule) +
+      " when the rule is dropped. The table shows every campus area.</p>";
+
+    html += "<table class=\"data-table stack\"><caption>Annual property tax as a percent of sale price, valid prices, by campus area</caption>" +
+      "<thead><tr><th scope=\"col\">Campus area</th><th scope=\"col\" class=\"num\">Rows removed by the rule</th>" +
+      "<th scope=\"col\" class=\"num\">With the rule</th><th scope=\"col\" class=\"num\">Without the rule</th></tr></thead><tbody>";
+    e.items.forEach(function (it) {
+      var hi = it.campus === va.campus;
+      html += "<tr" + (hi ? " class=\"is-answer\"" : "") + "><td data-label=\"Campus area\">" + esc(it.campus) + "</td>" +
+        "<td class=\"num\" data-label=\"Rows removed\">" + integer.format(it.removed) + "</td>" +
+        "<td class=\"num\" data-label=\"With the rule\">" + pctOne(it.withRule) + "</td>" +
+        "<td class=\"num\" data-label=\"Without the rule\">" + pctOne(it.withoutRule) + "</td></tr>";
+    });
+    html += "</tbody></table>";
+
+    html += "<p>Two other impossible values need no rule for the figures on this site. " + integer.format(e.zeroLiving) +
+      " valid-price sales have a living area of 0, so price per square foot cannot be calculated for them. The site does not calculate price per square foot. The explore section leaves these sales out when a living-area range is narrowed. Very large lot sizes and an implausible bathroom count also stay in the data, but the site does not use lot size or bathrooms.</p>";
+    html += "<p>The 10% cutoff is a judgment, not a county fact. Some of the " + integer.format(e.removedTotal) +
+      " removed rows may be real sales with high taxes. The source does not say, so I removed rows from the tax calculation only and corrected no values.</p>";
+
+    document.getElementById("p1-body").innerHTML = html;
+  }
+
   // ---- Start ----------------------------------------------------------------------------
 
   var status = document.getElementById("status");
@@ -689,6 +731,7 @@
       renderQ8(rows);
       renderQ9(rows);
       renderQ10(rows);
+      renderP1(rows);
       Explore.init(rows);
       status.hidden = true;
       document.getElementById("report").hidden = false;
