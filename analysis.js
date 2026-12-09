@@ -469,6 +469,41 @@
     });
   }
 
+  /*
+   * Effect of the Q6 tax rule (tax above $0 and below 10% of sale price), for P1.
+   * Valid prices only. "Without" keeps every row with tax above $0.
+   */
+  function taxRuleEffect(rows) {
+    var valid = rows.filter(function (r) { return r.valid && r.tax !== null && r.tax > 0; });
+    var g = groupBy(valid, function (r) { return r.campus; });
+    var items = g.keys.map(function (campus) {
+      var kept = g.groups[campus].filter(function (r) { return r.tax < 0.1 * r.price; });
+      var taxKept = 0, priceKept = 0, taxAll = 0, priceAll = 0;
+      kept.forEach(function (r) { taxKept += r.tax; priceKept += r.price; });
+      g.groups[campus].forEach(function (r) { taxAll += r.tax; priceAll += r.price; });
+      return {
+        campus: campus,
+        removed: g.groups[campus].length - kept.length,
+        withRule: taxKept / priceKept * 100,
+        withoutRule: taxAll / priceAll * 100
+      };
+    });
+    var withTop = topTied(items, function (it) { return it.withRule; }).map(function (it) { return it.campus; });
+    var withoutTop = topTied(items, function (it) { return it.withoutRule; }).map(function (it) { return it.campus; });
+    var largest = null;
+    rows.forEach(function (r) {
+      if (r.valid && r.tax !== null && (largest === null || r.tax > largest.tax)) { largest = r; }
+    });
+    return {
+      items: items.sort(function (a, b) { return b.withoutRule - a.withoutRule; }),
+      removedTotal: items.reduce(function (sum, it) { return sum + it.removed; }, 0),
+      withTop: withTop,
+      withoutTop: withoutTop,
+      largest: largest,
+      zeroLiving: rows.filter(function (r) { return r.valid && r.living === 0; }).length
+    };
+  }
+
   function load(url) {
     return fetch(url || CSV_URL)
       .then(function (response) {
@@ -500,6 +535,7 @@
     passesFilters: passesFilters,
     filterSales: filterSales,
     summarize: summarize,
-    summarizeByCity: summarizeByCity
+    summarizeByCity: summarizeByCity,
+    taxRuleEffect: taxRuleEffect
   };
 })(window);
